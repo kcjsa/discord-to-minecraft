@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>Discord & Minecraft 紐付け</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    form { margin-top: 20px; }
+    input, select { padding: 5px; margin-bottom: 10px; width: 250px; }
+    button { padding: 5px 10px; }
+  </style>
+</head>
+<body>
+  <h1>Discord & Minecraft 紐付け</h1>
+  <p>まず Discord でログインしてください:</p>
+  <a id="discord-login" href="#">Discordでログイン</a>
+
+  <div id="form-container" style="display:none;">
+    <h2>Gamertag を入力してください</h2>
+    <form id="gamertag-form">
+      <input type="hidden" id="discord_id" name="discord_id">
+      <label>
+        プラットフォーム:
+        <select id="platform" name="platform">
+          <option value="Java">Java Edition</option>
+          <option value="Bedrock">Bedrock Edition</option>
+        </select>
+      </label><br>
+      <input type="text" id="gamertag" name="gamertag" placeholder="Gamertag" required><br>
+      <button type="submit">送信</button>
+    </form>
+  </div>
+
+  <div id="result" style="margin-top:20px;color:green;"></div>
+
+  <script>
+    const WORKER_BASE = "https://billowing-wind-57ab.kurea-ch124.workers.dev";
+
+    // Discord OAuth ログインリンクを生成
+    document.getElementById("discord-login").href = `${WORKER_BASE}/auth/discord`;
+
+    // URLにcodeパラメータがあればDiscord OAuth callback
+    const urlParams = new URLSearchParams(window.location.search);
+    const code = urlParams.get("code");
+    if (code) {
+      // OAuthコードがある場合は、WorkerにアクセスしてDiscord IDを取得
+      fetch(`${WORKER_BASE}/auth/discord/callback?code=${code}`)
+        .then(r => r.text())
+        .then(html => {
+          document.body.innerHTML = html; // WorkerのフォームHTMLを表示
+        })
+        .catch(err => console.error(err));
+    }
+
+    // Gamertag送信フォーム
+    const form = document.getElementById("gamertag-form");
+    if (form) {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const discordId = document.getElementById("discord_id").value;
+        const gamertag = document.getElementById("gamertag").value;
+        const platform = document.getElementById("platform").value;
+
+        try {
+          await fetch(`${WORKER_BASE}/submit?discord_id=${discordId}&gamertag=${encodeURIComponent(gamertag)}&platform=${platform}`);
+          document.getElementById("result").textContent = "Discord と Gamertag の紐付けが完了しました！";
+          form.style.display = "none";
+        } catch (err) {
+          document.getElementById("result").textContent = "送信に失敗しました";
+          console.error(err);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
